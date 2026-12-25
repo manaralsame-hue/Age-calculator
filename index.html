@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاسبة العمر</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Tahoma, sans-serif; background: #f4f4f8; color: #1f2430; margin: 0; padding: 24px 16px; }
+  main { max-width: 520px; margin: auto; }
+  h1 { text-align: center; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px #0001; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  input { flex: 1 1 160px; min-width: 0; padding: 10px; font: inherit; border: 1px solid #ccc; border-radius: 8px; }
+  button { padding: 10px 16px; font: inherit; border: 0; border-radius: 8px; cursor: pointer; }
+  #add { background: #e7e7f0; }
+  #calc { background: #5b4bc4; color: #fff; }
+  h2 { font-size: 1.05rem; margin: 16px 0 6px; }
+  p { margin: 6px 0; }
+  .error { color: #b00020; }
+</style>
+</head>
+<body>
+<main>
+  <h1>حاسبة العمر</h1>
+  <form class="card" id="form">
+    <p>اكتب الاسم واختر تاريخ الميلاد (ميلادي)</p>
+    <div id="rows"></div>
+    <button type="button" id="add">+ إضافة شخص</button>
+    <button type="submit" id="calc">احسب</button>
+  </form>
+  <div class="card" id="result" hidden></div>
+</main>
+<script>
+  const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  const rows = document.getElementById("rows");
+  const result = document.getElementById("result");
+
+  function addRow() {
+    const row = document.createElement("div");
+    row.className = "row";
+    const name = document.createElement("input");
+    name.placeholder = "الاسم";
+    name.setAttribute("aria-label", "الاسم");
+    const birth = document.createElement("input");
+    birth.type = "date";
+    birth.setAttribute("aria-label", "تاريخ الميلاد");
+    row.append(name, birth);
+    rows.append(row);
+  }
+
+  // Returns {year, month, day}, or null for an empty, too old or future date
+  function parseDate(text, today) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+    if (!match) return null;
+    const [year, month, day] = match.slice(1).map(Number);
+    const date = new Date(year, month - 1, day);
+    if (year < 1900 || date > today) return null;
+    return { year, month, day, date };
+  }
+
+  function calculateAge(b, today) {
+    const month = today.getMonth() + 1;
+    const beforeBirthday = month < b.month || (month === b.month && today.getDate() < b.day);
+    return today.getFullYear() - b.year - (beforeBirthday ? 1 : 0);
+  }
+
+  function line(text, tag = "p", className = "") {
+    const el = document.createElement(tag);
+    el.textContent = text; // textContent keeps typed names from running as HTML
+    el.className = className;
+    result.append(el);
+  }
+
+  const describe = p => `${p.name}: العمر ${p.age} سنة، يوم الميلاد ${DAYS[p.weekday]}`;
+
+  document.getElementById("form").addEventListener("submit", event => {
+    event.preventDefault();
+    const today = new Date();
+    const entries = [...rows.children]
+      .map(row => {
+        const [name, birth] = row.querySelectorAll("input");
+        // badInput: the browser holds a half-typed or impossible date
+        return { name: name.value.trim(), text: birth.value, bad: birth.validity.badInput };
+      })
+      .filter(e => e.name || e.text || e.bad);
+
+    result.replaceChildren();
+    result.hidden = false;
+    if (!entries.length) return line("أدخل شخصًا واحدًا على الأقل", "p", "error");
+
+    const people = [];
+    for (const entry of entries) {
+      const name = entry.name || "بدون اسم";
+      const birth = parseDate(entry.text, today);
+      if (!birth) { line(`Invalid date: ${name}`, "p", "error"); continue; }
+      people.push({ name, birth, age: calculateAge(birth, today), weekday: birth.date.getDay() });
+    }
+
+    people.forEach(p => line(describe(p)));
+    const sorted = [...people].sort((a, b) => a.birth.date - b.birth.date);
+    if (people.length > 1) {
+      line(`الأكبر: ${sorted[0].name}`);
+      line(`الأصغر: ${sorted[sorted.length - 1].name}`);
+    } else {
+      line("There is no oldest or youngest person");
+    }
+    line(`عدد الأشخاص: ${entries.length}`);
+
+    line("من الأكبر إلى الأصغر", "h2");
+    sorted.forEach(p => line(describe(p)));
+    line("المدخلات بالعكس", "h2");
+    [...entries].reverse().forEach(e => line(`${e.name || "بدون اسم"}، ${e.text.split("-").reverse().join("-")}`));
+    line("مواليد يوم الأحد", "h2");
+    const sunday = people.filter(p => p.weekday === 0).map(p => p.name);
+    line(sunday.join("، ") || "لا أحد");
+  });
+
+  document.getElementById("add").addEventListener("click", addRow);
+  addRow();
+</script>
+</body>
+</html>
