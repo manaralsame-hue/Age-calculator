@@ -32,3 +32,9 @@ Ages are calculated from today's date.
 ## What I practiced
 
 Dates, numbers, sequences (lists, tuples, slicing, sorting) and functions (`*args`, default values, `lambda`).
+
+
+## Web version
+https://manaralsame-hue.github.io/Age-calculator/
+
+
